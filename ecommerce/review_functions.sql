@@ -116,3 +116,38 @@ BEGIN
     RETURN p_review_id;
 END;
 $$;
+
+
+-- ============================================
+-- delete_review: only the owner can delete; comments are removed by
+-- ON DELETE CASCADE on comment.review_id
+-- ============================================
+CREATE OR REPLACE FUNCTION public.delete_review(
+    p_member_id INTEGER,
+    p_review_id INTEGER
+)
+RETURNS INTEGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_owner_id INTEGER;
+BEGIN
+    IF p_member_id IS NULL OR p_review_id IS NULL THEN
+        RAISE EXCEPTION 'Member and review are required.';
+    END IF;
+
+    SELECT member_id INTO v_owner_id FROM public.review WHERE id = p_review_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Review does not exist.';
+    END IF;
+
+    IF v_owner_id <> p_member_id THEN
+        RAISE EXCEPTION 'You can only delete your own reviews.';
+    END IF;
+
+    DELETE FROM public.review WHERE id = p_review_id;
+
+    RETURN p_review_id;
+END;
+$$;
