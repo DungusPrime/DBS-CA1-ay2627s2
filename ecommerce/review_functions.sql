@@ -69,3 +69,50 @@ END;
 $$;
 
 
+
+-- ============================================
+-- update_review: only the review's owner can update it
+-- ============================================
+CREATE OR REPLACE FUNCTION public.update_review(
+    p_member_id INTEGER,
+    p_review_id INTEGER,
+    p_rating INTEGER,
+    p_review_text TEXT
+)
+RETURNS INTEGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_owner_id INTEGER;
+BEGIN
+    IF p_member_id IS NULL OR p_review_id IS NULL THEN
+        RAISE EXCEPTION 'Member and review are required.';
+    END IF;
+
+    SELECT member_id INTO v_owner_id FROM public.review WHERE id = p_review_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Review does not exist.';
+    END IF;
+
+    IF v_owner_id <> p_member_id THEN
+        RAISE EXCEPTION 'You can only update your own reviews.';
+    END IF;
+
+    IF p_rating IS NULL OR p_rating < 1 OR p_rating > 5 THEN
+        RAISE EXCEPTION 'Rating must be a whole number from 1 to 5.';
+    END IF;
+
+    IF p_review_text IS NULL OR LENGTH(TRIM(p_review_text)) = 0 THEN
+        RAISE EXCEPTION 'Review text cannot be empty.';
+    END IF;
+
+    UPDATE public.review
+    SET rating = p_rating,
+        review_text = TRIM(p_review_text),
+        updated_at = NOW()
+    WHERE id = p_review_id;
+
+    RETURN p_review_id;
+END;
+$$;
