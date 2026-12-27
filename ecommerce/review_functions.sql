@@ -151,3 +151,44 @@ BEGIN
     RETURN p_review_id;
 END;
 $$;
+
+
+
+-- ============================================
+-- get_reviews: all reviews written by one member, newest first
+-- ============================================
+CREATE OR REPLACE FUNCTION public.get_reviews(p_member_id INTEGER)
+RETURNS TABLE (
+    review_id INTEGER,
+    product_id INTEGER,
+    product_name TEXT,
+    rating INTEGER,
+    review_text TEXT,
+    created_at TIMESTAMP WITHOUT TIME ZONE,
+    updated_at TIMESTAMP WITHOUT TIME ZONE
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF p_member_id IS NULL THEN
+        RAISE EXCEPTION 'Member is required.';
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM public.member m WHERE m.id = p_member_id) THEN
+        RAISE EXCEPTION 'Member does not exist.';
+    END IF;
+
+    RETURN QUERY
+    SELECT r.id,
+           r.product_id,
+           p.name::TEXT,
+           r.rating,
+           r.review_text,
+           r.created_at,
+           r.updated_at
+    FROM public.review r
+    JOIN public.product p ON p.id = r.product_id
+    WHERE r.member_id = p_member_id
+    ORDER BY r.id DESC;
+END;
+$$;
