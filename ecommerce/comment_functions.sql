@@ -74,3 +74,67 @@ BEGIN
     RETURN v_comment_id;
 END;
 $$;
+
+
+
+-- ============================================
+-- get_comments: the full comment thread of one review, in display order.
+-- depth 1 = top-level comment, 2 = reply, 3 = reply to a reply, and so on.
+-- Deleted comments are masked but kept so their replies stay nested under them.
+-- ============================================
+CREATE OR REPLACE FUNCTION public.get_comments(
+    p_review_id INTEGER,
+    p_viewer_id INTEGER DEFAULT NULL
+)
+RETURNS TABLE (
+    comment_id INTEGER,
+    review_id INTEGER,
+    parent_comment_id INTEGER,
+    depth INTEGER,
+    member_id INTEGER,
+    username TEXT,
+    comment_text TEXT,
+    is_deleted BOOLEAN,
+    created_at TIMESTAMP WITHOUT TIME ZONE,
+    is_mine BOOLEAN
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF p_review_id IS NULL THEN
+        RAISE EXCEPTION 'Review is required.';
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM public.review r WHERE r.id = p_review_id) THEN
+        RAISE EXCEPTION 'Review does not exist.';
+    END IF;
+
+    RETURN QUERY
+    WITH RECURSIVE thread AS (
+        -- anchor: top-level comments of this review
+        SELECT c.id AS cid, 1 AS lvl, ARRAY[c.id] AS path
+        FROM public.comment c
+        WHERE c.review_id = p_review_id
+          AND c.parent_comment_id IS NULL
+        UNION ALL
+        -- recursive step: replies to comments already in the thread
+        SELECT c.id, t.lvl + 1, t.path || c.id
+        FROM public.comment c
+        JOIN thread t ON c.parent_comment_id = t.cid
+    )
+    SELECT c.id,
+           c.review_id,
+           c.parent_comment_id,
+           t.lvl,
+           CASE WHEN c.is_deleted THEN NULL ELSE c.member_id END,
+           CASE WHEN c.is_deleted THEN NULL ELSE m.username::TEXT END,
+           CASE WHEN c.is_deleted THEN '[deleted]' ELSE c.comment_text END,
+           c.is_deleted,
+           c.created_at,
+           COALESCE(NOT c.is_deleted AND c.member_id = p_viewer_id, FALSE)
+    FROM thread t
+    JOIN public.comment c ON c.id = t.cid
+    JOIN public.member m ON m.id = c.member_id
+    ORDER BY t.path;
+END;
+$$;
