@@ -138,3 +138,73 @@ BEGIN
     ORDER BY t.path;
 END;
 $$;
+
+
+-- ============================================
+-- delete_comment: only the owner can delete.
+--  * has replies  -> soft delete (shown as [deleted])
+--  * no replies   -> removed, plus any soft-deleted ancestors left with no replies
+-- Returns 'MARKED_DELETED' or 'REMOVED'.
+-- ============================================
+CREATE OR REPLACE FUNCTION public.delete_comment(
+    p_member_id INTEGER,
+    p_comment_id INTEGER
+)
+RETURNS TEXT
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_owner INTEGER;
+    v_deleted BOOLEAN;
+    v_parent INTEGER;
+    v_parent_deleted BOOLEAN;
+    v_next INTEGER;
+BEGIN
+    IF p_member_id IS NULL OR p_comment_id IS NULL THEN
+        RAISE EXCEPTION 'Member and comment are required.';
+    END IF;
+
+    SELECT c.member_id, c.is_deleted, c.parent_comment_id
+    INTO v_owner, v_deleted, v_parent
+    FROM public.comment c
+    WHERE c.id = p_comment_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Comment does not exist.';
+    END IF;
+
+    IF v_deleted THEN
+        RAISE EXCEPTION 'This comment has already been deleted.';
+    END IF;
+
+    IF v_owner <> p_member_id THEN
+        RAISE EXCEPTION 'You can only delete your own comments.';
+    END IF;
+
+    -- Has replies: keep the row as a placeholder
+    IF EXISTS (SELECT 1 FROM public.comment c WHERE c.parent_comment_id = p_comment_id) THEN
+        UPDATE public.comment SET is_deleted = TRUE WHERE id = p_comment_id;
+        RETURN 'MARKED_DELETED';
+    END IF;
+
+    -- No replies: remove it, then clear placeholder ancestors left childless
+    DELETE FROM public.comment WHERE id = p_comment_id;
+
+    LOOP
+        EXIT WHEN v_parent IS NULL;
+
+        SELECT c.is_deleted, c.parent_comment_id
+        INTO v_parent_deleted, v_next
+        FROM public.comment c
+        WHERE c.id = v_parent;
+
+        EXIT WHEN NOT FOUND OR NOT v_parent_deleted;
+        EXIT WHEN EXISTS (SELECT 1 FROM public.comment c WHERE c.parent_comment_id = v_parent);
+
+        DELETE FROM public.comment WHERE id = v_parent;
+        v_parent := v_next;
+    END LOOP;
+
+    RETURN 'REMOVED';
+END;
+$$;
