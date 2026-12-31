@@ -1,5 +1,7 @@
 const { Pool } = require("pg");
 
+
+
 const pool = new Pool({
   host: process.env.DB_HOST,
   port: process.env.DB_PORT,
@@ -20,6 +22,7 @@ const toCamelCase = (str) =>
   str.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase());
 
 const transformKeys = (obj) => {
+  if (obj instanceof Date) return obj; // keep timestamps as Dates
   if (Array.isArray(obj)) return obj.map(transformKeys);
   if (obj !== null && typeof obj === "object") {
     return Object.fromEntries(
@@ -34,5 +37,7 @@ const query = async (text, params) => {
   result.rows = transformKeys(result.rows);
   return result;
 };
+
+
 
 module.exports = { query };
