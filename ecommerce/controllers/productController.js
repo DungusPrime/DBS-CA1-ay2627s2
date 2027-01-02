@@ -19,6 +19,10 @@ const getProductById = async (req, res) => {
     }
     res.json({ success: true, ...data });
   } catch (err) {
+    // 22P02 = id is not a number (e.g. /retrieve/abc), so there is no such product
+    if (err.code === "22P02" || err.code === "22003") {
+      return res.status(404).json({ success: false, message: "Product not found." });
+    }
     console.error(err);
     res.status(500).json({ success: false, message: "Server error." });
   }
