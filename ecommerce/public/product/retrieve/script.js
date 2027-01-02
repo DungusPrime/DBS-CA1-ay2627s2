@@ -12,7 +12,7 @@ document.addEventListener("DOMContentLoaded", () => {
   loadProducts();
 });
 
-// Comments (createComment / deleteComment) are on the single product page:
+// Comments (postComment / deleteComment) are on the single product page:
 // /product/retrieve/single/?id=<productId>  (public/product/retrieve/single/script.js)
 
 async function loadProducts() {

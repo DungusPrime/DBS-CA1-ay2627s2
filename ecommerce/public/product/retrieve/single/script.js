@@ -160,7 +160,7 @@ function renderReviews(reviews) {
         ? `<p class="note">This is your review. You can't comment on it, but you can reply to other members' comments.</p>`
         : `<div class="comment-form">
              <textarea id="newComment-${id}" rows="2" placeholder="Write a comment..."></textarea>
-             <button class="btn-primary btn-small" onclick="createComment(${id}, null)">Post comment</button>
+             <button class="btn-primary btn-small" onclick="postComment(${id}, null)">Post comment</button>
            </div>`;
 
       return `
@@ -244,7 +244,7 @@ function renderComment(c, reviewId, authorId) {
   const replyBox = canReply
     ? `<div class="reply-box hidden" id="replyBox-${id}">
          <textarea id="reply-${id}" rows="2" placeholder="Write a reply..."></textarea>
-         <button class="btn-primary btn-small" onclick="createComment(${rid}, ${id})">Post reply</button>
+         <button class="btn-primary btn-small" onclick="postComment(${rid}, ${id})">Post reply</button>
        </div>`
     : "";
 
@@ -266,7 +266,7 @@ function toggleReply(commentId) {
 }
 
 // Create a comment (parentCommentId null) or a reply (parentCommentId = the comment replied to)
-async function createComment(reviewId, parentCommentId) {
+async function postComment(reviewId, parentCommentId) {
   const textarea = document.getElementById(
     parentCommentId ? `reply-${parentCommentId}` : `newComment-${reviewId}`
   );
