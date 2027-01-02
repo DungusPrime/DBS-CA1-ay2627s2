@@ -322,7 +322,26 @@ body {
 
 .product-link {
   display: block;
+  color: #0f4c75;
   text-decoration: none;
+}
+
+.btn-view {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 8px;
+  background: #e8f0f7;
+  color: #0f4c75;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.btn-view:hover {
+  background: #d8e6f2;
 }
 
 .product-link:hover {
