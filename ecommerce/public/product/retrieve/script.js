@@ -12,27 +12,8 @@ document.addEventListener("DOMContentLoaded", () => {
   loadProducts();
 });
 
-// =============================================================
-// TODO: Implement this function to create a comment
-// This function should:
-// 1. Read the review ID and comment text from the form
-// 2. Send a POST request to /api/comment/create
-// 3. Display a success or error message
-// =============================================================
-function createComment(reviewId) {
-  // TODO: Students to implement this function
-}
-
-// =============================================================
-// TODO: Implement this function to delete a comment
-// This function should:
-// 1. Read the comment ID from the form
-// 2. Send a DELETE request to /api/comment/delete
-// 3. Display a success or error message
-// =============================================================
-function deleteComment(commentId) {
-  // TODO: Students to implement this function
-}
+// Comments (createComment / deleteComment) are on the single product page:
+// /product/retrieve/single/?id=<productId>  (public/product/retrieve/single/script.js)
 
 async function loadProducts() {
   const token = localStorage.getItem("token");
@@ -78,7 +59,7 @@ function renderProducts(products) {
           <span class="product-type-badge">${p.productType || "Bottle"}</span>
         </div>
         <div class="product-body">
-          <div class="product-name">${p.name}</div>
+          <a class="product-name product-link" href="/product/retrieve/single/?id=${p.id}">${p.name}</a>
           <div class="product-description">${p.description || "No description available."}</div>
           <div class="product-country">🌏 Made in ${p.country || "N/A"}</div>
           <div class="product-meta">

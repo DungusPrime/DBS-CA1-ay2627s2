@@ -319,3 +319,13 @@ body {
 
 .no-results-icon { font-size: 3rem; margin-bottom: 12px; }
 .no-results h3 { font-size: 1.1rem; margin-bottom: 6px; color: #555; }
+
+.product-link {
+  display: block;
+  text-decoration: none;
+}
+
+.product-link:hover {
+  color: #1b6ca8;
+  text-decoration: underline;
+}
